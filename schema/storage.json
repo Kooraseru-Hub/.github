@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Organization storage policy",
+  "type": "object",
+  "required": [
+    "provider",
+    "properties",
+    "policy"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "provider": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "properties": {
+      "type": "object",
+      "required": [
+        "backend",
+        "scope",
+        "root"
+      ],
+      "properties": {
+        "backend": {
+          "const": "drive"
+        },
+        "scope": {
+          "const": "drive.file"
+        },
+        "root": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "required": [
+        "maxObjectBytes",
+        "retentionDays",
+        "automaticDeletion"
+      ],
+      "properties": {
+        "maxObjectBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "retentionDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "automaticDeletion": {
+          "const": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../schema/storage.json",
+  "provider": "rclone",
+  "properties": {
+    "backend": "drive",
+    "scope": "drive.file",
+    "root": "Kooraseru-Hub"
+  },
+  "policy": {
+    "maxObjectBytes": 1073741824,
+    "retentionDays": 365,
+    "automaticDeletion": false
+  }
+}
