@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Badge theme",
+  "type": "object",
+  "required": [
+    "groups"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "properties": {
+      "$ref": "properties.json#/$defs/properties"
+    },
+    "groups": {
+      "$ref": "properties.json#/$defs/groups"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shared style properties",
+  "$defs": {
+    "colorStop": {
+      "type": "object",
+      "required": [
+        "color"
+      ],
+      "properties": {
+        "color": {
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "color": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "stops"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "linear",
+                "radial",
+                "conic"
+              ]
+            },
+            "angle": {
+              "type": "number"
+            },
+            "stops": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/colorStop"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "properties": {
+      "type": "object",
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "label",
+            "value",
+            "message",
+            "text",
+            "title",
+            "subtitle",
+            "logo",
+            "icon",
+            "href",
+            "link",
+            "url",
+            "alt",
+            "repository",
+            "owner",
+            "query",
+            "endpoint",
+            "split"
+          ]
+        }
+      },
+      "properties": {
+        "color": {
+          "$ref": "#/$defs/color"
+        },
+        "gradient": {
+          "$ref": "#/$defs/color"
+        },
+        "variant": {
+          "type": "string"
+        },
+        "size": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "mode": {
+          "type": "string"
+        },
+        "font": {
+          "type": "string"
+        },
+        "logoColor": {
+          "$ref": "#/$defs/color"
+        },
+        "labelColor": {
+          "$ref": "#/$defs/color"
+        },
+        "valueColor": {
+          "$ref": "#/$defs/color"
+        },
+        "labelTextColor": {
+          "$ref": "#/$defs/color"
+        },
+        "labelOpacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "statusDot": {
+          "type": "boolean"
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fontSize": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "padX": {
+          "type": "number",
+          "minimum": 0
+        },
+        "iconSize": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0
+        },
+        "labelGap": {
+          "type": "number",
+          "minimum": 0
+        },
+        "animate": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "groups": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "propertyNames": {
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "additionalProperties": {
+          "$ref": "#/$defs/properties"
+        }
+      }
+    }
+  }
+}

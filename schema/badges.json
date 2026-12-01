@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Organization badge settings",
+  "type": "object",
+  "required": [
+    "provider",
+    "theme",
+    "properties"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "provider": {
+      "type": "object",
+      "required": [
+        "name",
+        "baseUrl"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "baseUrl": {
+          "type": "string",
+          "pattern": "^https://[^\\s?#]+$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "theme": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "properties": {
+      "$ref": "properties.json#/$defs/properties"
+    },
+    "groups": {
+      "$ref": "properties.json#/$defs/groups"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,51 +1,18 @@
 {
-  "schemaVersion": 1,
-  "provider": "shieldcn",
+  "$schema": "../schema/badges.json",
+  "provider": {
+    "name": "shieldcn",
+    "baseUrl": "https://shieldcn.dev"
+  },
   "theme": "christmas",
-  "providers": {
-    "shieldcn": {
-      "baseUrl": "https://shieldcn.dev",
-      "variant": "secondary",
-      "style": "split"
-    }
+  "properties": {
+    "variant": "secondary"
   },
-  "slots": {
-    "community": {
-      "1": "Sponsor",
-      "2": "Stars",
-      "3": "Forks",
-      "4": "Contribute"
-    },
-    "distribution": {
-      "1": "Download",
-      "2": "Creator Store"
-    },
-    "documentation": {
-      "1": "Documentation",
-      "2": "Documentation preview"
-    },
-    "workflow": {
-      "1": "Workflow results",
-      "2": "Artifacts"
-    },
-    "success": {
-      "1": "Passed (including CI)",
-      "2": "Unchanged"
-    },
-    "warning": {
-      "1": "Pending",
-      "2": "Setup required"
-    },
-    "failure": {
-      "1": "Failed (including publication)",
-      "2": "Experience configuration",
-      "3": "Failed job logs"
-    }
-  },
-  "fixedSlots": {
-    "legal.1": {
-      "description": "CC0 license",
-      "style": "neutral"
+  "groups": {
+    "legal": {
+      "1": {
+        "color": "484f58"
+      }
     }
   }
 }
