@@ -1,7 +1,7 @@
-## Organization configuration
+## What is Kooraseru Hub?
 
-Shared presentation settings for repositories under Kooraseru-Hub. These files are public configuration, not credentials.
+a collection of open-source projects made by yours truly, mostly because I ran into a problem and decided making an entire library was the reasonable solution.
 
-- [Badge settings](config/badges.json) select the provider, theme and stable color slots.
-- [Christmas](config/themes/christmas.json) and [Standard](config/themes/standard.json) define color pairs.
-- [Configuration contract](config/README.md) explains how consumers resolve the settings.
+most of the stuff here revolves around Roblox, Luau, and developer tooling. some of it is tooling for the tooling.
+
+at some point I made an organization to manage it all, and somehow that became another project.
