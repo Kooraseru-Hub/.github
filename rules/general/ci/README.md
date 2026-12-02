@@ -1,0 +1,33 @@
+# CI architecture and operating rules
+
+GitHub Actions is the scheduler. Native workflow entry points live in `.github/workflows/`; project-owned scripts live in `.github/components/`; configuration lives in `config/`; reusable implementations live in CI-Packages and the independent Documentation renderer. Do not reintroduce CI-Engine, generated workflows, temporary scheduling branches or a second scheduler.
+
+## Execution and ownership
+
+- `ci.yml` is the PR gate. It calls `validate.yml` and `build.yml`, and its final `CI Required` job reflects their completed results. Never bypass this gate or disguise a failure as success.
+- `source.yml` verifies accepted default-branch changes and shared credentials; `publish.yml` controls explicit publication. Keep external writes out of build and validation jobs.
+- `review.yml`, `pr-summary.yml`, `preview.yml` and `close.yml` own trusted review and temporary preview lifecycle. Treat PR-produced artifacts as untrusted data. Never execute PR-supplied scripts in credential-bearing jobs.
+- Discovery belongs to the owner of an extensible collection. Discover host records under `source/hosts/`, rules under `rules/`, suites under `tests/`, and publication records under `config/`. Native YAML owns actual job dependencies and permissions, not a second component manifest.
+- Keep product-specific code and configuration in the consuming repository. Extract consumer-independent tooling into CI-Packages; pin external actions and source dependencies to reviewed commits. Never hardcode Registry names, asset IDs, topic IDs, benchmark settings or per-project secrets in shared packages.
+
+## Configuration and generated output
+
+- `config/targets.toml` owns target identity and preview policy; `config/branches/` owns generated branches; `config/publishing/` owns publication targets; `config/issues/` and `config/projects/` own governance records; `config/reports/` owns report presentation; `config/rulesets/` documents desired GitHub protection.
+- Author repository Markdown in `content/docs/repository/`, site content in `content/docs/`, DevForum content in `content/devforum/`, and badge descriptors in `content/images/badges/`. Do not edit generated branches directly.
+- Write generated products under ignored `build/` and managed tools under `dependencies/managed/`. Keep producers, artifact names and consumer paths in agreement. Optional features that are not enabled must be explicitly skipped, not fabricate successful artifacts.
+- Organization badge properties and theme live in the organization's `.github/config/` at a single resolved revision. Consumers own badge labels, links and semantic slot selection, not independent color palettes.
+- Persistent storage uses the shared storage policy and repository-scoped immutable keys; keep credentials and delivery state outside authored Git history. Verify remote writes before declaring success.
+
+## Trust boundaries and verification
+
+Use job-scoped permissions and `GITHUB_TOKEN` when sufficient. Shared organization credentials are exposed only to selected repositories and intended trusted jobs, preferably protected environments. Forks and ordinary PR builds receive no publishing secrets. Do not log or archive credentials. Missing required authorization blocks the requested publication with an actionable diagnostic; a disabled target is a deliberate skip. Keep dry runs read-only.
+
+Maintain `.github/workflows/actions.lock` when changing action references and keep `dependencies/dependencies.lock` synchronized. Use the dependency loader, preflight, focused tests and the real Actions run. Verify generated documentation, release artifacts and branch output before publishing. Native platform tests cannot be replaced by a successful local emulation. Manage rulesets in GitHub Settings, preserving the `CI Required` check; normal CI has no administrative credential.
+
+Before moving a path, inspect producers, consumers, schema references, imports, editor aliases and tests. Report unverified live previews, storage writes, publication, and skipped targets as such. The editor and CI share rule contracts; keep local setup compatible with Node.js, Git and the declared toolchain.
+
+A package may have zero native host records. In that case the matrix reports an empty inventory, native compile/test jobs skip, and release staging continues without downloading nonexistent native artifacts. A malformed present host is an error. Empty package inventories are explicit manifests, not evidence of registry publication.
+
+## Status messages
+
+All CI status messages use the shared organization badge resolver, centered report layout, semantic status slots, real job results and actionable links. Define operation-specific presentation in `config/reports/`; do not duplicate styling in YAML or use Registry-specific content in a generic consumer. Link artifacts only when present and unexpired. Clearly distinguish failures, cancellations, skipped work, rehearsals and confirmed publication. Preserve one CI-owned PR summary, never overwrite a human comment, and never advertise a stale preview as current. Trusted PR feedback runs from the default branch, not the proposed PR revision.
