@@ -4,7 +4,7 @@ This document owns type-safety constraints and allowed uncertainty boundaries.
 
 ## Main Rule
 
-A cast is not a type-safety fix. Treat casts as evidence that the type surface, loader shape, API boundary, or ownership model may be wrong.
+Explicit type assertions (`:: Type`) are prohibited. Prefer inference or a checked annotation (`: Type`) on a binding, parameter, or return. A type annotation establishes a contract for the solver to verify; it is not a cast.
 
 When a type error appears, resolve it in this order:
 
@@ -13,20 +13,11 @@ When a type error appears, resolve it in this order:
 3. Improve the typed lookup surface.
 4. Improve the caller's type.
 5. Add an explicit structural contract.
-6. Move validation to the actual boundary.
-7. Use a named boundary pattern only if the uncertainty truly belongs there.
+6. Validate and narrow at the actual boundary.
 
-## Allowed Boundary Patterns
+If the solver cannot express a contract, retain an honest boundary or redesign the typed surface rather than asserting an unsupported type. This also applies to constructor, raw input, and engine/API boundaries.
 
-Allowed boundary patterns are rare.
-
-Every explicitly written `unknown` is a reviewable warning, including annotations, aliases, nested types, and assertions. Prefer inference or precise structural contracts. Do not discard known type information or default owned APIs to `unknown`. Genuine untyped external boundaries may require it, but must remain visible for review.
-
-Constructor-boundary casts are allowed only when staged metatable construction must pass incomplete `self` through helpers/callbacks typed as the final instance.
-
-Raw input quarantine casts are allowed only at external boundaries before validation.
-
-Engine/API boundary casts are allowed only when Luau cannot currently express the engine shape and the uncertainty is localized.
+Every explicitly written `unknown` is a reviewable warning, including annotations, aliases, nested types, and assertions. Prefer inference or precise structural contracts. Genuine untyped external boundaries may require it, but must remain visible for review.
 
 ## Lookup Types
 
