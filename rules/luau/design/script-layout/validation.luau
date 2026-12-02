@@ -65,9 +65,11 @@ local function unwrap(expression: Syntax.CstExpr): Syntax.CstExpr
 	end
 	if expression.tag == "call" and #expression.arguments == 1 then
 		local callee = expression.func
-		if callee.tag == "indexname" and callee.index.text == "freeze"
-			and callee.expression.tag == "global" and callee.expression.name.text == "table" then
-			return unwrap(expression.arguments[1])
+		if callee.tag == "indexname" and callee.index.text == "freeze" then
+			local receiver = callee.expression
+			if receiver.tag == "global" and receiver.name.text == "table" then
+				return unwrap(expression.arguments[1])
+			end
 		end
 	end
 	return expression
