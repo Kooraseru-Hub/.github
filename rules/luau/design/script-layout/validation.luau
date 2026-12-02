@@ -58,6 +58,41 @@ local function constructsInstance(member: Member): boolean
 	return false
 end
 
+--- Unwrap parentheses and the standard table.freeze wrapper without assuming arbitrary calls are transparent.
+local function unwrap(expression: Syntax.CstExpr): Syntax.CstExpr
+	while expression.tag == "group" do
+		expression = expression.expression
+	end
+	if expression.tag == "call" and #expression.arguments == 1 then
+		local callee = expression.func
+		if callee.tag == "indexname" and callee.index.text == "freeze"
+			and callee.expression.tag == "global" and callee.expression.name.text == "table" then
+			return unwrap(expression.arguments[1])
+		end
+	end
+	return expression
+end
+
+--- Recognize callable exports, including known local functions selected by a conditional.
+local function hasCallable(expression: Syntax.CstExpr, callables: { [Syntax.CstLocal]: boolean }): boolean
+	local value = unwrap(expression)
+	if value.tag == "function" then
+		return true
+	elseif value.tag == "local" then
+		return callables[value["local"]] == true
+	elseif value.tag == "conditional" then
+		if hasCallable(value.thenExpr, callables) or hasCallable(value.elseExpr, callables) then
+			return true
+		end
+		for _, branch in value.elseifs do
+			if hasCallable(branch.thenExpr, callables) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 --- Records top-level roles and infers module shape from a single returned value.
 local function inspect(statements: { Syntax.CstStat }): (string?, { Declaration })
 	local tables: { [Syntax.CstLocal]: boolean } = {}
@@ -71,11 +106,12 @@ local function inspect(statements: { Syntax.CstStat }): (string?, { Declaration 
 		local declaration: Declaration = { span = statement.location }
 		if statement.tag == "local" or statement.tag == "const" then
 			for index, binding in statement.variables do
-				local value = statement.values[index]
+				local initial = statement.values[index]
+				local value = if initial then unwrap(initial) else nil
 				if value and value.tag == "table" then
 					tables[binding] = true
 					for _, item in value.entries do
-						if item.value.tag == "function" then
+						if hasCallable(item.value, callables) then
 							members[binding] = true
 						end
 					end
@@ -118,7 +154,7 @@ local function inspect(statements: { Syntax.CstStat }): (string?, { Declaration 
 			declaration.role = "Types"
 		elseif statement.tag == "return" then
 			if #statement.expressions == 1 then
-				exported = statement.expressions[1]
+				exported = unwrap(statement.expressions[1])
 				if exported.tag == "function" then
 					declaration.role = "Functions"
 				end
@@ -161,7 +197,7 @@ local function inspect(statements: { Syntax.CstStat }): (string?, { Declaration 
 		shape = "function-module"
 	elseif exported and exported.tag == "table" then
 		for _, entry in exported.entries do
-			if entry.value.tag == "function" then
+			if hasCallable(entry.value, callables) then
 				shape = "table-module"
 				break
 			end
@@ -190,9 +226,6 @@ local function create(settings: unknown): Rule.Rule
 	end
 
 	return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
-		if not context.source:find("--#", 1, true) then
-			return {}
-		end
 		local parsed, file = pcall(Parser.parse, context.source)
 		if not parsed then
 			return {}
@@ -238,6 +271,28 @@ local function create(settings: unknown): Rule.Rule
 		local order: { [string]: number } = {}
 		for index, name in layouts[shape] do
 			order[name] = index
+		end
+		-- Section markers are optional, but confidently classified declarations still
+		-- follow the shape's order. Leave unclassified statements alone.
+		if #topLevelMarkers == 0 then
+			local latest = 0
+			local previousRole = ""
+			for _, declaration in declarations do
+				local role = declaration.role
+				if not role then
+					continue
+				end
+				local position = order[role]
+				if not position then
+					report(declaration.span, `Declaration in {role} does not belong in a {shape}.`)
+				elseif position < latest then
+					report(declaration.span, `Move this {role} declaration before {previousRole} in a {shape}.`)
+				else
+					latest = position
+					previousRole = role
+				end
+			end
+			return findings
 		end
 		local seen: { [string]: boolean } = {}
 		local latest = 0
