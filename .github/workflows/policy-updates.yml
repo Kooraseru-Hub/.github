@@ -4,11 +4,13 @@ on:
     branches: [main]
     paths:
       - .github/actions/ci-verdict/**
-      - .github/scripts/update-policy.py
+      - .github/scripts/**
       - .github/workflows/lock-review.yml
       - .github/workflows/policy-updates.yml
       - .github/workflows/actions.lock
       - rules/general/ci/**
+  schedule:
+    - cron: "23 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -73,4 +75,11 @@ jobs:
           CONSUMER: ${{ matrix.repository }}
           GH_TOKEN: ${{ steps.app.outputs.token }}
           LOCK_READ_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/update-policy.py
+        run: python3 .github/scripts/update_policy.py
+      - name: Refresh changed workflow locks on owned PR branches
+        if: steps.admission.outputs.enabled == 'true'
+        env:
+          CONSUMER: ${{ matrix.repository }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          LOCK_READ_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/repair-locks.py
