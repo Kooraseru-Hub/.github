@@ -139,12 +139,14 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		-- Measure control-flow complexity to determine whether a helper needs documentation.
 		local branches = 0
 
+		-- Count the top-level branches that contribute to helper complexity.
 		for _, statement in func.body.statements do
 			if statement.tag == "conditional" then
 				branches += 1 + #statement.elseifs
 			end
 		end
 
+		-- Require prose for public functions, module helpers and complex functions.
 		if not hasProse and (public or moduleHelper or branches >= 3 or #func.body.statements >= 20) then
 			local firstLine = lines[declarationLine]
 			reportRange(declarationLine, declaration.beginColumn, declarationLine, #firstLine:gsub("\r$", "") + 1,
@@ -176,6 +178,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		checkFunctionDocs(declaration.func, declaration.location, false, moduleHelpers[declaration.name])
 	end
 
+	-- Check named declarations according to their exported identity.
 	for _, declaration in Query.findAllFromRoot(file.root, Utils.isStatFunction).nodes do
 		local name = declaration.name
 		local public = publicNames[name] == true and (name.tag == "indexname" or name.tag == "index")
@@ -183,6 +186,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		checkFunctionDocs(declaration.func, declaration.location, public)
 	end
 
+	-- Check anonymous functions assigned to module bindings as well.
 	for _, statement in file.root.statements do
 		if (statement.tag == "local" or statement.tag == "const") and #statement.variables == 1 then
 			local value = statement.values[1]
@@ -197,7 +201,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		local name, value = statement.variables[1], statement.values[1]
 
 		if (name.tag == "indexname" or name.tag == "index")
-			and name.expression.tag == "local" and exported[name.expression["local"] :: Syntax.CstLocal]
+			and name.expression.tag == "local" and exported[name.expression["local"]]
 			and value.tag == "function" then
 			checkFunctionDocs(value, statement.location, true)
 		end

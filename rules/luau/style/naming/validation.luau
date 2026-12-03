@@ -55,6 +55,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Validate type names independently of variable naming conventions.
 	for _, alias in Query.findAllFromRoot(block, Utils.isStatTypeAlias).nodes do
 		local name = alias.name
 		if not name.text:match("^[A-Z][A-Za-z0-9]*$") then
@@ -62,6 +63,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Validate parameters by their declared role within each function.
 	for _, declaration in Query.findAllFromRoot(block, Utils.isExprFunction).nodes do
 		for _, parameter in declaration.parameters do
 			local name = parameter.name

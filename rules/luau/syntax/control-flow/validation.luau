@@ -122,6 +122,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Inspect statement conditionals for redundant return branches.
 	for _, node in Query.findAllFromRoot(block, Utils.isStatIf).nodes do
 		local fallback = node.elseBlock
 		if node.conditionLocal or #node.elseifs ~= 0 or not fallback then

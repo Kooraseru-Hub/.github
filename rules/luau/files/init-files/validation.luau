@@ -95,6 +95,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Report the full forwarding module span once all bindings are confirmed.
 	local start = block.statements[1].location
 	local span = statement.location
 	return {{

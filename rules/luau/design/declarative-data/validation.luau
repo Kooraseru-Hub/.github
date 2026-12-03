@@ -61,6 +61,7 @@ local function isStatic(value: Syntax.CstExpr): boolean
 		return false
 	end
 
+	-- Every table entry must be static, including computed keys.
 	for _, entry in value.entries do
 		if entry.kind == "general" and not isStatic(entry.key) then
 			return false
@@ -259,6 +260,7 @@ local function lint(ast: Syntax.CstStatBlock, sourcepath: string?): { LintViolat
 		end
 	end
 
+	-- Reject candidates whose lexical binding is mutated, uncertain or behavioral.
 	for _, candidate in candidates do
 		local binding = candidate.binding
 		local initial = candidate.initial
@@ -316,6 +318,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 	end
 	local findings: { Diagnostic.Finding } = {}
 
+	-- Translate lint violations and related spans into editor diagnostics.
 	for _, violation in lint(ast, path) do
 		local span = violation.location
 		local related: { Diagnostic.Span } = {}

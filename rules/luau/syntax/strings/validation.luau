@@ -89,6 +89,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Recognize format calls only when their exact call shape is supported.
 	for _, call in Query.findAllFromRoot(block, Utils.isExprCall).nodes do
 		local callee = call.func
 		if callee.tag ~= "indexname" or callee.accessor.text ~= "." or callee.index.text ~= "format" or #call.arguments ~= 2 then

@@ -13,8 +13,8 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		return {}
 	end
 	local findings: { Diagnostic.Finding } = {}
--- Inspect type references for overly broad annotations before checking assertions.
 
+	-- Inspect type references for overly broad annotations before checking assertions.
 	for _, reference in Query.findAllFromRoot(ast, Utils.isTypeReference).nodes do
 		local name = reference.name.text
 		if reference.prefix ~= nil or (name ~= "any" and name ~= "unknown") then

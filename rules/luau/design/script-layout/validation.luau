@@ -23,12 +23,16 @@ local function loadPolicy(): (Roles, { [string]: string })
 	for shape, value in Json.record(policy.layouts) do
 		if type(value) ~= "table" then error("Invalid script layout roles for " .. shape, 0) end
 		const roles: { string } = {}
+
+		-- Require numeric indices and named roles in each ordered layout.
 		for index, role in value do
 			if type(index) ~= "number" or type(role) ~= "string" then
 				error("Invalid script layout role for " .. shape, 0)
 			end
 			roles[index] = role
 		end
+
+		-- Publish the role list only after every element has been validated.
 		layouts[shape] = roles
 	end
 	-- Configured path fields must refer to a known shape.
@@ -207,6 +211,7 @@ local function inspect(statements: { Syntax.CstStat }): (string?, { Declaration 
 
 	-- Infer the module kind from the value actually returned by the module.
 	local shape: string? = nil
+	-- Classify the exported binding according to its table or callable identity.
 	if exported and exported.tag == "local" then
 		local binding = exported["local"]
 		if tables[binding] and constructors[binding] then
@@ -329,9 +334,13 @@ local function create(settings: Json.Value): Rule.Rule
 			end
 			return findings
 		end
+
+		-- Track explicit section ordering independently of unmarked declarations.
 		local seen: { [string]: boolean } = {}
 		local latest = 0
 		local cursor = 1
+
+		-- Validate markers and the declarations between consecutive markers.
 		for index, marker in topLevelMarkers do
 			local position = order[marker.name]
 

@@ -53,6 +53,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 	Visitor.visitBlock(block, visitor)
 
 	local findings: { Diagnostic.Finding } = {}
+	-- Recommend const only for bindings with no lexical writes or module-table identity.
 	for _, declaration in candidates do
 		local binding = declaration.variables[1]
 		local isModuleTable = exported[binding] and declaration.values[1].tag == "table"

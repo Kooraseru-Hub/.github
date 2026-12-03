@@ -54,6 +54,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Invalidate table identities after lexical reassignment.
 	for _, assignment in Query.findAllFromRoot(block, Utils.isStatAssign).nodes do
 		for _, target in assignment.variables do
 			if target.tag == "local" then
@@ -62,6 +63,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Inspect calls only after resolving stable table identities.
 	local calls = Query.findAllFromRoot(block, Utils.isExprCall).nodes
 
 	for _, call in calls do

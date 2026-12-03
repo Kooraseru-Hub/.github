@@ -7,6 +7,8 @@ const Rule = require("@ruleLinter/rule")
 const Syntax = require("@std/syntax")
 const Json = require("@formats/json")
 
+type Marker = { name: string, span: Syntax.Span }
+
 --- Validate the configured section-marker policy and build its lookup sets.
 local function loadMarkerPolicy(settings: Json.Value): ({ [string]: boolean }, { [string]: boolean })
 	if type(settings) ~= "table" then
@@ -48,8 +50,6 @@ local function loadMarkerPolicy(settings: Json.Value): ({ [string]: boolean }, {
 	return allowed, disallowed
 end
 
-type Marker = { name: string, span: Syntax.Span }
-
 --- Construct the filesystem rule using the supplied marker policy.
 local function create(settings: Json.Value): Rule.Rule
 	local allowedMarkers, disallowedMarkers = loadMarkerPolicy(settings)
@@ -72,6 +72,7 @@ local function create(settings: Json.Value): Rule.Rule
 		local findings: { Diagnostic.Finding } = {}
 		local hasPathHeader = first and first:match("^%-%- .+%.luau$")
 
+		-- Report a missing strict directive at the appropriate header line.
 		if first ~= "--!strict" and not (hasPathHeader and second == "--!strict") then
 			local line = if hasPathHeader then 2 else 1
 			local header = if line == 2 then second else first
@@ -82,6 +83,7 @@ local function create(settings: Json.Value): Rule.Rule
 			}
 		end
 
+		-- Collect approved markers while reporting disallowed section names.
 		local lines = context.source:split("\n")
 		local approved: { Marker } = {}
 		Comments.VisitLineComments(context.source, function(comment, span)
