@@ -1,12 +1,12 @@
 -- rules/luau/style/blank-lines/validation.luau
 --!strict
 
-local Diagnostic = require("@ruleLinter/diagnostic")
-local Parser = require("@std/syntax/parser")
-local PhaseLayout = require("@ruleLinter/phaseLayout")
-local Rule = require("@ruleLinter/rule")
-local Syntax = require("@std/syntax")
-local Visitor = require("@std/syntax/visitor")
+const Diagnostic = require("@ruleLinter/diagnostic")
+const Parser = require("@std/syntax/parser")
+const PhaseLayout = require("@ruleLinter/phaseLayout")
+const Rule = require("@ruleLinter/rule")
+const Syntax = require("@std/syntax")
+const Visitor = require("@std/syntax/visitor")
 
 --- Identify named function declarations for layout analysis.
 local function isNamedFunction(statement: Syntax.CstStat): boolean
@@ -34,6 +34,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		local pending: { { span: Syntax.Span, standalone: boolean } } = {}
 		local guardBoundaries: { [number]: boolean } = {}
 		local firstGuard = 1
+		-- Measure consecutive guard statements before enforcing phase separation.
 		for index = 1, #scope.statements + 1 do
 			local statement = scope.statements[index]
 			if not statement or not isReturnGuard(statement) then
@@ -86,6 +87,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 				}
 			end
 		end
+		-- Flush any guard run that reaches the end of the enclosing scope.
 		finishRun()
 		return true
 	end

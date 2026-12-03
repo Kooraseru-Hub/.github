@@ -1,12 +1,12 @@
 -- rules/luau/style/naming/validation.luau
 --!strict
 
-local Diagnostic = require("@ruleLinter/diagnostic")
-local Rule = require("@ruleLinter/rule")
-local Parser = require("@std/syntax/parser")
-local Syntax = require("@std/syntax")
-local Query = require("@std/syntax/query")
-local Utils = require("@std/syntax/utils")
+const Diagnostic = require("@ruleLinter/diagnostic")
+const Rule = require("@ruleLinter/rule")
+const Parser = require("@std/syntax/parser")
+const Syntax = require("@std/syntax")
+const Query = require("@std/syntax/query")
+const Utils = require("@std/syntax/utils")
 
 --- Recognize scalar literals, including parenthesized and negative numeric literals.
 local function isScalarLiteral(value: Syntax.CstExpr): boolean
@@ -38,6 +38,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 
 	local reassigned: { [Syntax.CstLocal]: boolean } = {}
 
+	-- Record assignment targets by lexical identity rather than by spelling.
 	for _, assignment in Query.findAllFromRoot(block, Utils.isStatAssign).nodes do
 		for _, target in assignment.variables do
 			if target.tag == "local" then
@@ -46,6 +47,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Compound assignments also make a binding mutable.
 	for _, assignment in Query.findAllFromRoot(block, Utils.isStatCompoundAssign).nodes do
 		local target = assignment.variable
 		if target.tag == "local" then
@@ -53,6 +55,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Validate type names independently of variable naming conventions.
 	for _, alias in Query.findAllFromRoot(block, Utils.isStatTypeAlias).nodes do
 		local name = alias.name
 		if not name.text:match("^[A-Z][A-Za-z0-9]*$") then
@@ -60,6 +63,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Validate parameters by their declared role within each function.
 	for _, declaration in Query.findAllFromRoot(block, Utils.isExprFunction).nodes do
 		for _, parameter in declaration.parameters do
 			local name = parameter.name

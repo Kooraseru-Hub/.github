@@ -1,12 +1,12 @@
 -- rules/luau/design/function-modules/validation.luau
 --!strict
 
-local Diagnostic = require("@ruleLinter/diagnostic")
-local Parser = require("@std/syntax/parser")
-local Query = require("@std/syntax/query")
-local Rule = require("@ruleLinter/rule")
-local Syntax = require("@std/syntax")
-local Utils = require("@std/syntax/utils")
+const Diagnostic = require("@ruleLinter/diagnostic")
+const Parser = require("@std/syntax/parser")
+const Query = require("@std/syntax/query")
+const Rule = require("@ruleLinter/rule")
+const Syntax = require("@std/syntax")
+const Utils = require("@std/syntax/utils")
 
 type SourceRange = {
 	read beginLine: number,
@@ -39,12 +39,14 @@ local function namedWrapper(block: Syntax.CstStatBlock, stem: string): SourceRan
 		return nil
 	end
 
+	-- A wrapper that references its own exported identity is not a standalone function.
 	for _, reference in Query.findAllFromRoot(method.func, Utils.isExprLocal).nodes do
 		if reference["local"] == identity then
 			return nil
 		end
 	end
 
+	-- Report the complete wrapper range so the diagnostic identifies the removable indirection.
 	return {
 		beginLine = binding.location.beginLine, beginColumn = binding.location.beginColumn,
 		endLine = returned.location.endLine, endColumn = returned.location.endColumn,

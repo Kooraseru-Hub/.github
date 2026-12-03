@@ -1,12 +1,12 @@
 -- rules/luau/syntax/strings/validation.luau
 --!strict
 
-local Diagnostic = require("@ruleLinter/diagnostic")
-local Rule = require("@ruleLinter/rule")
-local Parser = require("@std/syntax/parser")
-local Syntax = require("@std/syntax")
-local Query = require("@std/syntax/query")
-local Utils = require("@std/syntax/utils")
+const Diagnostic = require("@ruleLinter/diagnostic")
+const Rule = require("@ruleLinter/rule")
+const Parser = require("@std/syntax/parser")
+const Syntax = require("@std/syntax")
+const Query = require("@std/syntax/query")
+const Utils = require("@std/syntax/utils")
 
 --- Identify quoted string literals rather than interpolated or long strings.
 local function isQuotedLiteral(node: Syntax.CstExpr): boolean
@@ -75,8 +75,10 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Only simplify explicit tostring calls if the builtin has not been shadowed.
 	local builtinTostring = not replacesTostring(block)
 
+	-- Inspect each interpolated expression for redundant literal conversion.
 	for _, node in Query.findAllFromRoot(block, Utils.isExprInterpString).nodes do
 		for _, expression in node.expressions do
 			if isQuotedLiteral(expression) then
@@ -87,6 +89,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Recognize format calls only when their exact call shape is supported.
 	for _, call in Query.findAllFromRoot(block, Utils.isExprCall).nodes do
 		local callee = call.func
 		if callee.tag ~= "indexname" or callee.accessor.text ~= "." or callee.index.text ~= "format" or #call.arguments ~= 2 then
