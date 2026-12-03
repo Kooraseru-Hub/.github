@@ -8,6 +8,8 @@ The organization's `.github` repository owns the shared workflow lock review and
 
 The central updater uses a GitHub App installation scoped to each enrolled repository. Configure `CI_POLICY_APP_CLIENT_ID` and `CI_POLICY_APP_PRIVATE_KEY` in this repository and grant the App Contents, Workflows, and Pull requests write permissions for the enrolled repositories. Enable it with `CI_POLICY_UPDATES_ENABLED=true` after installation and repository enrollment. The updater creates ordinary reviewable PRs and regenerates locks with the official generator. On its hourly run it also repairs generated lockfiles on open, same-repository PR branches when workflow inputs changed. Fork branches use their normal PR validation and lock diagnostics. Set each protected branch to require `CI Required` on the current revision, with PR-only updates and no routine bypass.
 
+`Code Warnings` requires zero non-fixture source warnings from both Code Review and Rules Audit across the proposed tree. Missing diagnostic outputs fail the check. The separate `Code warnings require clearance` ruleset allows an organization administrator to bypass this check through a pull request. Other CI requirements retain their own rules.
+
 ## Execution and ownership
 
 - `ci.yml` is the PR gate. It calls `validate.yml` and `build.yml`, and its final `CI Required` job reflects their completed results. Never bypass this gate or disguise a failure as success.
