@@ -73,6 +73,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Check local function names separately from ordinary variable declarations.
 	for _, declaration in Query.findAllFromRoot(block, Utils.isStatLocalFunction).nodes do
 		local name = declaration.name.name
 		if not name.text:match("^[a-z][A-Za-z0-9]*$") then
@@ -103,6 +104,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Classify immutable bindings by their initializer and lexical role.
 	for _, declaration in Query.findAllFromRoot(block, Utils.isStatConst).nodes do
 		for index, variable in declaration.variables do
 			local name = variable.name

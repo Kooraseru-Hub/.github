@@ -108,6 +108,7 @@ local function create(settings: Json.Value): Rule.Rule
 			return left.span.beginLine < right.span.beginLine
 		end)
 
+		-- Detect adjacent duplicate section markers without conflating nested sections.
 		for index = 2, #approved do
 			local previous, current = approved[index - 1], approved[index]
 			if previous.name ~= current.name or previous.span.beginColumn ~= current.span.beginColumn then
