@@ -165,6 +165,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 	local exportedBinding = if exported and exported.tag == "local" then exported["local"] else nil
 	local ownedExport: Syntax.CstLocal?
 
+	-- Identify the returned table and validate direct require bindings by lexical identity.
 	for _, statement in block.statements do
 		if statement.tag ~= "local" and statement.tag ~= "const" then
 			continue
@@ -198,6 +199,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Only a stable local export can own the public members assigned below.
 	if ownedExport and not reassigned[ownedExport] then
 		local hasPublicFunction = false
 
