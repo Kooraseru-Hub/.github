@@ -2,6 +2,12 @@
 
 GitHub Actions is the scheduler. Native workflow entry points live in `.github/workflows/`; project-owned scripts live in `.github/components/`; configuration lives in `config/`; reusable implementations live in CI-Packages and the independent Documentation renderer. Do not reintroduce CI-Engine, generated workflows, temporary scheduling branches or a second scheduler.
 
+## Organization policy
+
+The organization's `.github` repository owns the shared workflow lock review and CI verdict policy. Consumer repositories pin the shared workflow to a full commit SHA and keep their own generated `.github/workflows/actions.lock` for their local workflows. CI-Packages follows the same policy as its consumers.
+
+The central updater uses a GitHub App installation scoped to each enrolled repository. Configure `CI_POLICY_APP_CLIENT_ID` and `CI_POLICY_APP_PRIVATE_KEY` in this repository and grant the App Contents, Workflows, and Pull requests write permissions for the enrolled repositories. Enable it with `CI_POLICY_UPDATES_ENABLED=true` after installation and repository enrollment. The updater creates ordinary reviewable PRs and regenerates locks with the official generator. On its hourly run it also repairs generated lockfiles on open, same-repository PR branches when workflow inputs changed. Fork branches use their normal PR validation and lock diagnostics. Set each protected branch to require `CI Required` on the current revision, with PR-only updates and no routine bypass.
+
 ## Execution and ownership
 
 - `ci.yml` is the PR gate. It calls `validate.yml` and `build.yml`, and its final `CI Required` job reflects their completed results. Never bypass this gate or disguise a failure as success.
@@ -14,19 +20,19 @@ GitHub Actions is the scheduler. Native workflow entry points live in `.github/w
 
 - `config/targets.toml` owns target identity and preview policy; `config/branches/` owns generated branches; `config/publishing/` owns publication targets; `config/issues/` and `config/projects/` own governance records; `config/reports/` owns report presentation; `config/rulesets/` documents desired GitHub protection.
 - Author repository Markdown in `content/docs/repository/`, site content in `content/docs/`, DevForum content in `content/devforum/`, and badge descriptors in `content/images/badges/`. Do not edit generated branches directly.
-- Write generated products under ignored `build/` and managed tools under `dependencies/managed/`. Keep producers, artifact names and consumer paths in agreement. Optional features that are not enabled must be explicitly skipped, not fabricate successful artifacts.
+- Write generated products under ignored `build/` and managed tools under `dependencies/managed/`. Keep producers, artifact names and consumer paths in agreement. A configured job with successful prerequisites must finish its checks and report its decision. A cache hit, an unchanged result, or a decision to make no external write is a successful outcome with a reason. A skipped job must trace to a failed prerequisite. Missing, cancelled, and unexplained skipped jobs fail the required merge verdict.
 - Organization badge properties and theme live in the organization's `.github/config/` at a single resolved revision. Consumers own badge labels, links and semantic slot selection, not independent color palettes.
 - Persistent storage uses the shared storage policy and repository-scoped immutable keys; keep credentials and delivery state outside authored Git history. Verify remote writes before declaring success.
 
 ## Trust boundaries and verification
 
-Use job-scoped permissions and `GITHUB_TOKEN` when sufficient. Shared organization credentials are exposed only to selected repositories and intended trusted jobs, preferably protected environments. Forks and ordinary PR builds receive no publishing secrets. Do not log or archive credentials. Missing required authorization blocks the requested publication with an actionable diagnostic; a disabled target is a deliberate skip. Keep dry runs read-only.
+Use job-scoped permissions and `GITHUB_TOKEN` when sufficient. Shared organization credentials are exposed only to selected repositories and intended trusted jobs, preferably protected environments. Forks and ordinary PR builds receive no publishing secrets. Do not log or archive credentials. Missing required authorization blocks the requested publication with an actionable diagnostic; a disabled target is reported as a no-write outcome after validation. Rehearse configured publication on pull requests using staged artifacts and credential-free fixtures. Acquire live credentials only after the accepted revision and its lock pass verification.
 
 Maintain `.github/workflows/actions.lock` when changing action references and keep `dependencies/dependencies.lock` synchronized. Use the dependency loader, preflight, focused tests and the real Actions run. Verify generated documentation, release artifacts and branch output before publishing. Native platform tests cannot be replaced by a successful local emulation. Manage rulesets in GitHub Settings, preserving the `CI Required` check; normal CI has no administrative credential.
 
 Before moving a path, inspect producers, consumers, schema references, imports, editor aliases and tests. Report unverified live previews, storage writes, publication, and skipped targets as such. The editor and CI share rule contracts; keep local setup compatible with Node.js, Git and the declared toolchain.
 
-A package may have zero native host records. In that case the matrix reports an empty inventory, native compile/test jobs skip, and release staging continues without downloading nonexistent native artifacts. A malformed present host is an error. Empty package inventories are explicit manifests, not evidence of registry publication.
+A package may have zero native host records. In that case the matrix reports an empty inventory, native compile/test jobs complete an explicit empty-inventory result, and release staging continues without downloading nonexistent native artifacts. A malformed present host is an error. Empty package inventories are explicit manifests, not evidence of registry publication.
 
 ## Status messages
 

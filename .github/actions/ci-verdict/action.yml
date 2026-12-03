@@ -1,0 +1,42 @@
+name: CI verdict
+description: Require successful jobs and positive completion proofs.
+inputs:
+  results:
+    description: The caller's toJSON(needs) result.
+    required: true
+  required:
+    description: JSON array of exact required job IDs.
+    required: true
+  proofs:
+    description: JSON array of jobs that must export verified=true.
+    required: false
+    default: '[]'
+runs:
+  using: composite
+  steps:
+    - name: Check required results
+      shell: bash
+      env:
+        RESULTS: ${{ inputs.results }}
+        REQUIRED: ${{ inputs.required }}
+        PROOFS: ${{ inputs.proofs }}
+      run: |
+        jq --exit-status --null-input \
+          --argjson results "$RESULTS" --argjson required "$REQUIRED" --argjson proofs "$PROOFS" '
+          def valid_ids: type == "array" and all(.[]; type == "string") and length == (unique | length);
+          if ($required | valid_ids and length > 0) and ($proofs | valid_ids) and
+             (($proofs - $required) | length == 0) and ($results | type == "object")
+          then
+            [
+              if ($results | keys) != ($required | sort) then
+                "Expected job IDs: " + ($required | join(", ")) + "; received: " + ($results | keys | join(", "))
+              else empty end,
+              ($required[] as $id |
+                if $results[$id].result != "success" then
+                  $id + ": " + ($results[$id].result // "missing")
+                elif ($proofs | index($id)) != null and $results[$id].outputs.verified != "true" then
+                  $id + ": missing completion proof"
+                else empty end)
+            ] | if length == 0 then true else error(join("\n")) end
+          else error("Invalid CI verdict contract") end
+        '

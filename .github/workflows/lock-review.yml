@@ -1,0 +1,57 @@
+name: Workflow lock and review
+on:
+  workflow_call:
+    outputs:
+      verified:
+        description: The workflow inventory and dependency locks passed review.
+        value: ${{ jobs.review.outputs.verified }}
+permissions:
+  contents: read
+jobs:
+  review:
+    name: Verify locks and review workflow changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      verified: ${{ steps.complete.outputs.verified }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Review candidate changes
+        env:
+          REVIEW_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          if [[ "$REVIEW_BASE" =~ ^[a-f0-9]{40}$ && "$REVIEW_BASE" != 0000000000000000000000000000000000000000 ]]; then
+            git diff --check "$REVIEW_BASE" HEAD
+          else
+            git show --format= --check HEAD
+          fi
+      - name: Verify complete workflow lock
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lock="$RUNNER_TEMP/actions-lock"
+          curl --fail --silent --show-error --location --max-time 90 \
+            https://github.com/github/gh-actions-lock/releases/download/v0.4.1/linux-amd64 -o "$lock"
+          printf '%s  %s\n' '39deb2fe714dbf74b073d8245fc7f3d50cd0eee18d5c0900e9e849ae933ae17e' "$lock" | sha256sum --check
+          chmod +x "$lock"
+          "$lock" --verify-local
+          "$lock" --verify --no-narrow
+          ruby -ryaml -e '
+            lock = YAML.safe_load_file(".github/workflows/actions.lock", aliases: false)
+            expected = Dir.glob(".github/workflows/*.{yml,yaml}").sort
+            actual = lock.fetch("workflows").keys.sort
+            abort("Workflow lock inventory mismatch: missing #{expected - actual}, stale #{actual - expected}") unless expected == actual
+            expected.each do |path|
+              YAML.safe_load_file(path, aliases: true).fetch("jobs").each_value do |job|
+                reference = job["uses"]
+                next if reference.nil? || reference.start_with?("./", "$/")
+                abort("#{path}: reusable workflow requires a full SHA: #{reference}") unless reference.match?(/@[0-9a-f]{40}\z/)
+              end
+            end
+          '
+      - id: complete
+        run: echo 'verified=true' >> "$GITHUB_OUTPUT"

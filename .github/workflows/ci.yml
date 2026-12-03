@@ -1,0 +1,35 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  lock-review:
+    uses: ./.github/workflows/lock-review.yml
+  contract:
+    name: Policy contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests/ci -v
+  required:
+    name: CI Required
+    needs: [lock-review, contract]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/ci-verdict
+        with:
+          results: ${{ toJSON(needs) }}
+          required: '["lock-review","contract"]'
+          proofs: '["lock-review"]'
