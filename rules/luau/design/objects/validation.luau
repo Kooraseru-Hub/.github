@@ -66,6 +66,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 	-- Inspect calls only after resolving stable table identities.
 	local calls = Query.findAllFromRoot(block, Utils.isExprCall).nodes
 
+	-- Inspect instance construction separately from metatable inheritance.
 	for _, call in calls do
 		local callee = call.func
 		if callee.tag ~= "global" or callee.name.text ~= "setmetatable" or #call.arguments ~= 2 then
@@ -102,6 +103,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		}
 	end
 
+	-- Check inherited metatables only after inspecting instance construction.
 	for _, call in calls do
 		local callee = call.func
 		if callee.tag ~= "global" or callee.name.text ~= "setmetatable" or #call.arguments ~= 2 then

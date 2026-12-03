@@ -198,11 +198,13 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		if statement.tag ~= "assign" or #statement.variables ~= 1 or #statement.values ~= 1 then
 			continue
 		end
-		local name, value = statement.variables[1], statement.values[1]
-
-		if (name.tag == "indexname" or name.tag == "index")
-			and name.expression.tag == "local" and exported[name.expression["local"]]
-			and value.tag == "function" then
+		const name: Syntax.CstExpr = statement.variables[1]
+		const value = statement.values[1]
+		if name.tag ~= "indexname" and name.tag ~= "index" then
+			continue
+		end
+		const receiver = name.expression
+		if receiver.tag == "local" and exported[receiver["local"]] and value.tag == "function" then
 			checkFunctionDocs(value, statement.location, true)
 		end
 	end
