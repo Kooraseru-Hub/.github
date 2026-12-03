@@ -130,6 +130,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		}
 	end
 
+	-- Check method syntax only for receivers already identified as instance metatables.
 	for _, declaration in Query.findAllFromRoot(block, Utils.isStatFunction).nodes do
 		local name = declaration.name
 		if name.tag ~= "indexname" then
