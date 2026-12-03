@@ -10,6 +10,12 @@ The central updater uses a GitHub App installation scoped to each enrolled repos
 
 `Code Warnings` requires zero non-fixture source warnings from both Code Review and Rules Audit across the proposed tree. Missing diagnostic outputs fail the check. The separate `Code warnings require clearance` ruleset allows an organization administrator to bypass this check through a pull request. Other CI requirements retain their own rules.
 
+### Repository ruleset rollout
+
+On GitHub Free, dispatch **Repository warning rulesets** from this repository's `main` branch. Run `plan` to inspect enrollment and drift, then `apply` to reconcile all enrolled repositories. The workflow reuses conforming rulesets, adds missing repository-level rules, and reports repositories whose default branch still needs the `Code Warnings` check.
+
+Configure the `repository-ruleset-administration` environment to allow deployments from `main`. Set `RULESET_APP_CLIENT_ID` and `RULESET_APP_PRIVATE_KEY` there for a dedicated GitHub App installed on the policy's target repositories, with Administration write and Contents read. The workflow scopes each installation token to one repository. This credential is separate from the App that opens policy update PRs.
+
 ## Execution and ownership
 
 - `ci.yml` is the PR gate. It calls `validate.yml` and `build.yml`, and its final `CI Required` job reflects their completed results. Never bypass this gate or disguise a failure as success.

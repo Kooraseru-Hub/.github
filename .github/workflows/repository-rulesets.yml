@@ -1,0 +1,60 @@
+name: Repository warning rulesets
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Review or apply the repository warning rulesets
+        type: choice
+        options: [plan, apply]
+        default: plan
+permissions:
+  contents: read
+concurrency:
+  group: repository-warning-rulesets
+  cancel-in-progress: false
+jobs:
+  inventory:
+    name: Read enrolled repositories
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      repositories: ${{ steps.targets.outputs.repositories }}
+    steps:
+      - name: Require the accepted policy branch
+        run: test "$GITHUB_REPOSITORY" = Kooraseru-Hub/.github && test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: targets
+        run: |
+          targets=$(jq -ce '.conditions.repository_name.include | select(length > 0)' config/rulesets/code-warnings.json)
+          echo "repositories=$targets" >> "$GITHUB_OUTPUT"
+  reconcile:
+    name: Reconcile ${{ matrix.repository }}
+    needs: inventory
+    strategy:
+      fail-fast: false
+      matrix:
+        repository: ${{ fromJSON(needs.inventory.outputs.repositories) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    environment: repository-ruleset-administration
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        id: app
+        with:
+          client-id: ${{ vars.RULESET_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RULESET_APP_PRIVATE_KEY }}
+          owner: Kooraseru-Hub
+          repositories: ${{ matrix.repository }}
+          permission-administration: write
+          permission-contents: read
+      - name: Reconcile repository warning ruleset
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          RULESET_REPOSITORY: ${{ matrix.repository }}
+          RULESET_MODE: ${{ inputs.mode }}
+        run: python3 .github/scripts/reconcile_warning_rulesets.py
