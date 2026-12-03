@@ -1,0 +1,45 @@
+{
+  "name": "Code warnings require clearance",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [
+    {
+      "actor_type": "OrganizationAdmin",
+      "actor_id": null,
+      "bypass_mode": "pull_request"
+    }
+  ],
+  "conditions": {
+    "repository_name": {
+      "include": [
+        "Template",
+        "Roblox-Scaffold",
+        "Registry",
+        "Networker"
+      ],
+      "exclude": [],
+      "protected": false
+    },
+    "ref_name": {
+      "include": [
+        "~DEFAULT_BRANCH"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "do_not_enforce_on_create": true,
+        "required_status_checks": [
+          {
+            "context": "Code Warnings",
+            "integration_id": 15368
+          }
+        ]
+      }
+    }
+  ]
+}
