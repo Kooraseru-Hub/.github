@@ -1,12 +1,12 @@
 -- rules/luau/syntax/control-flow/validation.luau
 --!strict
 
-local Diagnostic = require("@ruleLinter/diagnostic")
-local Rule = require("@ruleLinter/rule")
-local Parser = require("@std/syntax/parser")
-local Query = require("@std/syntax/query")
-local Syntax = require("@std/syntax")
-local Utils = require("@std/syntax/utils")
+const Diagnostic = require("@ruleLinter/diagnostic")
+const Rule = require("@ruleLinter/rule")
+const Parser = require("@std/syntax/parser")
+const Query = require("@std/syntax/query")
+const Syntax = require("@std/syntax")
+const Utils = require("@std/syntax/utils")
 
 --- Recognize expressions that are guaranteed to represent a boolean condition.
 local function isBooleanExpression(expression: Syntax.CstExpr): boolean
@@ -69,6 +69,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 	end
 	local findings: { Diagnostic.Finding } = {}
 
+	-- Only simple complementary boolean branches can be replaced with their condition.
 	for _, node in Query.findAllFromRoot(block, Utils.isExprIfElse).nodes do
 		local yes, no = node.thenExpr, node.elseExpr
 		if node.conditionLocal or #node.elseifs > 0 or yes.tag ~= "boolean" or no.tag ~= "boolean" or yes.value == no.value then
@@ -106,6 +107,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		}
 	end
 
+	-- Inspect protected calls independently of conditional-expression simplifications.
 	for _, call in Query.findAllFromRoot(block, Utils.isExprCall).nodes do
 		local callee = call.func
 		local protected = call.arguments[1]

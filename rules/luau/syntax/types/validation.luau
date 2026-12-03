@@ -1,11 +1,11 @@
 -- rules/luau/syntax/types/validation.luau
 --!strict
 
-local Rule = require("@ruleLinter/rule")
-local Diagnostic = require("@ruleLinter/diagnostic")
-local Parser = require("@std/syntax/parser")
-local Query = require("@std/syntax/query")
-local Utils = require("@std/syntax/utils")
+const Rule = require("@ruleLinter/rule")
+const Diagnostic = require("@ruleLinter/diagnostic")
+const Parser = require("@std/syntax/parser")
+const Query = require("@std/syntax/query")
+const Utils = require("@std/syntax/utils")
 
 return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 	local parsed, ast = pcall(Parser.parseBlock, context.source)
@@ -13,6 +13,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		return {}
 	end
 	local findings: { Diagnostic.Finding } = {}
+-- Inspect type references for overly broad annotations before checking assertions.
 
 	for _, reference in Query.findAllFromRoot(ast, Utils.isTypeReference).nodes do
 		local name = reference.name.text

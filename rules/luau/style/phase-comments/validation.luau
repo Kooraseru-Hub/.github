@@ -1,13 +1,13 @@
 -- rules/luau/style/phase-comments/validation.luau
 --!strict
 
-local Comments = require("@ruleLinter/comments")
-local Diagnostic = require("@ruleLinter/diagnostic")
-local Parser = require("@std/syntax/parser")
-local PhaseLayout = require("@ruleLinter/phaseLayout")
-local Rule = require("@ruleLinter/rule")
-local Syntax = require("@std/syntax")
-local Visitor = require("@std/syntax/visitor")
+const Comments = require("@ruleLinter/comments")
+const Diagnostic = require("@ruleLinter/diagnostic")
+const Parser = require("@std/syntax/parser")
+const PhaseLayout = require("@ruleLinter/phaseLayout")
+const Rule = require("@ruleLinter/rule")
+const Syntax = require("@std/syntax")
+const Visitor = require("@std/syntax/visitor")
 
 const MIN_STATEMENT_LINES = 12
 
@@ -94,6 +94,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 		local statements = func.body.statements
 		local reported = 0
+		-- Compare consecutive executable statements to identify unexplained phase transitions.
 		for index = 2, #statements do
 			local before, after = statements[index - 1], statements[index]
 			if not isExecutable(before) or not isExecutable(after) or PhaseLayout.IsShortExit(after)

@@ -1,13 +1,13 @@
 -- rules/luau/style/function-documentation/validation.luau
 --!strict
 
-local Diagnostic = require("@ruleLinter/diagnostic")
-local Rule = require("@ruleLinter/rule")
-local Comments = require("@ruleLinter/comments")
-local Parser = require("@std/syntax/parser")
-local Query = require("@std/syntax/query")
-local Syntax = require("@std/syntax")
-local Utils = require("@std/syntax/utils")
+const Diagnostic = require("@ruleLinter/diagnostic")
+const Rule = require("@ruleLinter/rule")
+const Comments = require("@ruleLinter/comments")
+const Parser = require("@std/syntax/parser")
+const Query = require("@std/syntax/query")
+const Syntax = require("@std/syntax")
+const Utils = require("@std/syntax/utils")
 
 --- Validate the syntax and required content of recognized LuaCATS annotation tags.
 local function annotationIssue(text: string): string?
@@ -80,6 +80,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		local opening = lines[span.beginLine]:sub(span.beginColumn):gsub("^%-%-%[=*%[", "")
 		local hasProse = opening:match("^%s*[^%s@%]]") ~= nil
 		local fenced, checkedSpacing = false, false
+		-- Track fenced examples separately so their contents are not mistaken for prose.
 		for line = span.beginLine + 1, span.endLine - 1 do
 			local content = lines[line]:match("^%s*(.-)%s*$") or ""
 			if content:match("^```") then
@@ -114,6 +115,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 		local hasProse = checkBlockDocs(declarationLine, names)
 		local line = declarationLine - 1
+		-- Walk adjacent documentation lines backwards from the declaration.
 		while docLines[line] do
 			local doc = docLines[line]
 			if doc.text:match("^%-%-%-%s*[^%s@%-]") then
@@ -134,6 +136,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 			line -= 1
 		end
 
+		-- Measure control-flow complexity to determine whether a helper needs documentation.
 		local branches = 0
 
 		for _, statement in func.body.statements do
@@ -153,6 +156,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 	local exported: { [Syntax.CstLocal]: boolean } = {}
 	local moduleHelpers: { [Syntax.CstLocal]: boolean } = {}
 	local publicNames: { [Syntax.CstExpr]: boolean } = {}
+	-- Identify exported callable identities before validating their public documentation.
 	for _, statement in file.root.statements do
 		if statement.tag == "return" then
 			for _, expression in statement.expressions do
@@ -167,6 +171,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Check helper declarations separately from exported functions.
 	for _, declaration in Query.findAllFromRoot(file.root, Utils.isStatLocalFunction).nodes do
 		checkFunctionDocs(declaration.func, declaration.location, false, moduleHelpers[declaration.name])
 	end
