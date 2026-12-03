@@ -1,10 +1,10 @@
 -- rules/luau/files/init-files/validation.luau
 --!strict
 
-local Diagnostic = require("@ruleLinter/diagnostic")
-local Rule = require("@ruleLinter/rule")
-local Parser = require("@std/syntax/parser")
-local Syntax = require("@std/syntax")
+const Diagnostic = require("@ruleLinter/diagnostic")
+const Rule = require("@ruleLinter/rule")
+const Parser = require("@std/syntax/parser")
+const Syntax = require("@std/syntax")
 
 --- Recognize a require of a direct or nested child module without path traversal.
 local function isChildRequire(expression: Syntax.CstExpr): boolean
@@ -60,6 +60,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		return {}
 	end
 	local forwarded: { [Syntax.CstLocal]: boolean } = {}
+	-- Track only child-module bindings forwarded by the directory head.
 	for index = 1, #block.statements - 1 do
 		local declaration = block.statements[index]
 		if (declaration.tag ~= "local" and declaration.tag ~= "const")
@@ -87,6 +88,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		return {}
 	end
 
+	-- Every forwarded binding must actually be exported before the pattern qualifies.
 	for _, used in forwarded do
 		if not used then
 			return {}

@@ -1,12 +1,12 @@
 -- rules/luau/design/declarative-data/validation.luau
 --!strict
 
-local Rule = require("@ruleLinter/rule")
-local Diagnostic = require("@ruleLinter/diagnostic")
-local Parser = require("@std/syntax/parser")
-local Query = require("@std/syntax/query")
-local Syntax = require("@std/syntax")
-local Utils = require("@std/syntax/utils")
+const Rule = require("@ruleLinter/rule")
+const Diagnostic = require("@ruleLinter/diagnostic")
+const Parser = require("@std/syntax/parser")
+const Query = require("@std/syntax/query")
+const Syntax = require("@std/syntax")
+const Utils = require("@std/syntax/utils")
 
 type LintViolation = {
 	lintname: string,
@@ -38,6 +38,7 @@ local function isStatic(value: Syntax.CstExpr): boolean
 		return true
 	end
 
+	-- Interpolated strings are static only when every embedded expression is static.
 	if value.tag == "interpolatedstring" then
 		for _, expression in value.expressions do
 			if not isScalarLiteral(expression) then
@@ -47,6 +48,7 @@ local function isStatic(value: Syntax.CstExpr): boolean
 		return true
 	end
 
+	-- Unary negation preserves static numeric literals.
 	if value.tag == "unary" then
 		return value.operator.text == "-" and isStatic(value.operand)
 	end
@@ -136,7 +138,7 @@ local function findLoop(node: Syntax.CstNode): (Syntax.CstStatFor | Syntax.CstSt
 end
 
 --- Find static table declarations and staged data while excluding runtime mutation and behavior.
-local function lint(ast: Syntax.CstStatBlock, sourcepath: string?, _: unknown): { LintViolation }
+local function lint(ast: Syntax.CstStatBlock, sourcepath: string?): { LintViolation }
 	local candidates: { Candidate } = {}
 	local scopes: { Syntax.Span } = {}
 	local hasBehavior: { [Syntax.CstLocal]: boolean } = {}
@@ -182,6 +184,7 @@ local function lint(ast: Syntax.CstStatBlock, sourcepath: string?, _: unknown): 
 			end
 		end
 	end
+	-- Include nested local function bodies in the runtime mutation analysis.
 	for _, statement in Query.findAllFromRoot(ast, Utils.isStatLocalFunction).nodes do
 		table.insert(scopes, statement.func.body.location)
 		knownFunctions[statement.name] = true
@@ -216,6 +219,7 @@ local function lint(ast: Syntax.CstStatBlock, sourcepath: string?, _: unknown): 
 		end
 	end
 
+	-- Compound assignments can mutate an otherwise static table binding.
 	for _, statement in Query.findAllFromRoot(ast, Utils.isStatCompoundAssign).nodes do
 		local original = bindingOf(statement.variable)
 		if original then
@@ -297,12 +301,14 @@ end
 return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 	local path = context.path:gsub("\\", "/")
 
+	-- Fixture and generated directories are not authored production modules.
 	for segment in path:gmatch("[^/]+") do
 		if segment == "tests" or segment == "examples" or segment == "vendor" or segment == "generated" or segment == "build" or segment == "node_modules" then
 			return {}
 		end
 	end
 
+	-- A failed parse is reported by the syntax checker rather than this rule.
 	local parsed, ast = pcall(Parser.parseBlock, context.source)
 	if not parsed then
 		-- Lute reports Syntax errors separately.
@@ -310,7 +316,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 	end
 	local findings: { Diagnostic.Finding } = {}
 
-	for _, violation in lint(ast, path, nil) do
+	for _, violation in lint(ast, path) do
 		local span = violation.location
 		local related: { Diagnostic.Span } = {}
 

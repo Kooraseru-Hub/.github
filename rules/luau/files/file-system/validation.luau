@@ -1,21 +1,22 @@
 -- rules/luau/files/file-system/validation.luau
 --!strict
 
-local Comments = require("@ruleLinter/comments")
-local Diagnostic = require("@ruleLinter/diagnostic")
-local Rule = require("@ruleLinter/rule")
-local Syntax = require("@std/syntax")
+const Comments = require("@ruleLinter/comments")
+const Diagnostic = require("@ruleLinter/diagnostic")
+const Rule = require("@ruleLinter/rule")
+const Syntax = require("@std/syntax")
+const Json = require("@formats/json")
 
 --- Validate the configured section-marker policy and build its lookup sets.
-local function loadMarkerPolicy(settings: unknown): ({ [string]: boolean }, { [string]: boolean })
+local function loadMarkerPolicy(settings: Json.Value): ({ [string]: boolean }, { [string]: boolean })
 	if type(settings) ~= "table" then
 		error("File-system rule settings must be an object", 0)
 	end
-	local sectionMarkers = (settings :: { [string]: unknown }).sectionMarkers
+	local sectionMarkers = Json.record(settings).sectionMarkers
 	if type(sectionMarkers) ~= "table" then
 		error("File-system rule settings must define sectionMarkers", 0)
 	end
-	local policy = sectionMarkers :: { [string]: unknown }
+	local policy = Json.record(sectionMarkers)
 
 	local function readNames(field: string): { [string]: boolean }
 		local value = policy[field]
@@ -23,7 +24,7 @@ local function loadMarkerPolicy(settings: unknown): ({ [string]: boolean }, { [s
 			error(`File-system sectionMarkers.{field} must be an array`, 0)
 		end
 		local names: { [string]: boolean } = {}
-		for _, name in (value :: { unknown }) do
+		for _, name in value do
 			if type(name) ~= "string" or name == "" or name:match("^%s*$") then
 				error(`File-system sectionMarkers.{field} must contain nonempty names`, 0)
 			end
@@ -38,6 +39,7 @@ local function loadMarkerPolicy(settings: unknown): ({ [string]: boolean }, { [s
 	local allowed = readNames("allowed")
 	local disallowed = readNames("disallowed")
 
+	-- A marker cannot belong to both sides of the policy.
 	for name in allowed do
 		if disallowed[name] then
 			error(`Section marker '{name}' cannot be both allowed and disallowed`, 0)
@@ -49,7 +51,7 @@ end
 type Marker = { name: string, span: Syntax.Span }
 
 --- Construct the filesystem rule using the supplied marker policy.
-local function create(settings: unknown): Rule.Rule
+local function create(settings: Json.Value): Rule.Rule
 	local allowedMarkers, disallowedMarkers = loadMarkerPolicy(settings)
 
 	return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
@@ -58,12 +60,14 @@ local function create(settings: unknown): Rule.Rule
 			return {}
 		end
 
+		-- Do not apply production file conventions to fixtures and generated sources.
 		for segment in path:gmatch("[^/]+") do
 			if segment == "generated" or segment == "vendor" or segment == "examples" or segment == "tests" then
 				return {}
 			end
 		end
 
+		-- Accept the strict directive either directly or immediately after a path header.
 		local first, second = context.source:match("^([^\r\n]*)\r?\n?([^\r\n]*)")
 		local findings: { Diagnostic.Finding } = {}
 		local hasPathHeader = first and first:match("^%-%- .+%.luau$")

@@ -1,12 +1,12 @@
 -- rules/luau/design/objects/validation.luau
 --!strict
 
-local Diagnostic = require("@ruleLinter/diagnostic")
-local Parser = require("@std/syntax/parser")
-local Query = require("@std/syntax/query")
-local Syntax = require("@std/syntax")
-local Rule = require("@ruleLinter/rule")
-local Utils = require("@std/syntax/utils")
+const Diagnostic = require("@ruleLinter/diagnostic")
+const Parser = require("@std/syntax/parser")
+const Query = require("@std/syntax/query")
+const Syntax = require("@std/syntax")
+const Rule = require("@ruleLinter/rule")
+const Utils = require("@std/syntax/utils")
 
 --- Find an unambiguous explicit __index entry in a record-only table.
 local function explicitIndex(entries: { Syntax.CstTableExprItem }): Syntax.CstTableExprItem?
@@ -34,6 +34,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 	local ownedTables: { [Syntax.CstLocal]: boolean } = {}
 	local instanceMetatables: { [Syntax.CstLocal]: boolean } = {}
 
+	-- Inspect immutable declarations for an explicit metatable index.
 	for _, declaration in Query.findAllFromRoot(block, Utils.isStatConst).nodes do
 		for index, binding in declaration.variables do
 			local initializer = declaration.values[index]
@@ -43,6 +44,7 @@ return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		end
 	end
 
+	-- Mutable declarations may also establish a metatable index.
 	for _, declaration in Query.findAllFromRoot(block, Utils.isStatLocal).nodes do
 		for index, binding in declaration.variables do
 			local initializer = declaration.values[index]

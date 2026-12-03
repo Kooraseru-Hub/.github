@@ -1,21 +1,47 @@
 -- rules/luau/design/script-layout/validation.luau
 --!strict
 
-local Fs = require("@std/fs")
-local Json = require("@formats/json")
-local Comments = require("@ruleLinter/comments")
-local Diagnostic = require("@ruleLinter/diagnostic")
-local Rule = require("@ruleLinter/rule")
-local Parser = require("@std/syntax/parser")
-local Syntax = require("@std/syntax")
+const Fs = require("@std/fs")
+const Json = require("@formats/json")
+const Comments = require("@ruleLinter/comments")
+const Diagnostic = require("@ruleLinter/diagnostic")
+const Rule = require("@ruleLinter/rule")
+const Parser = require("@std/syntax/parser")
+const Syntax = require("@std/syntax")
 
 type Roles = { [string]: { string } }
 type Member = { owner: Syntax.CstLocal, name: string?, func: Syntax.CstExprFunction, method: boolean }
 type Declaration = { span: Syntax.Span, role: string?, member: Member?, binding: Syntax.CstLocal?, constructor: boolean? }
 type Marker = { name: string, span: Syntax.Span }
 
-local policy = Json.decode(Fs.readFileToString("rules/luau/design/script-layout/layouts.json")) :: { layouts: Roles, pathKinds: { [string]: string } }
-local layouts = policy.layouts
+--- Load and validate role ordering and path classifications from the declarative policy.
+local function loadPolicy(): (Roles, { [string]: string })
+	const policy = Json.record(Json.decode(Fs.readFileToString("rules/luau/design/script-layout/layouts.json")))
+	const layouts: Roles = {}
+	const pathKinds: { [string]: string } = {}
+	-- Each shape must declare a sequence of named roles.
+	for shape, value in Json.record(policy.layouts) do
+		if type(value) ~= "table" then error("Invalid script layout roles for " .. shape, 0) end
+		const roles: { string } = {}
+		for index, role in value do
+			if type(index) ~= "number" or type(role) ~= "string" then
+				error("Invalid script layout role for " .. shape, 0)
+			end
+			roles[index] = role
+		end
+		layouts[shape] = roles
+	end
+	-- Configured path fields must refer to a known shape.
+	for field, shape in Json.record(policy.pathKinds) do
+		if type(shape) ~= "string" or not layouts[shape] then
+			error("Invalid script layout path kind " .. field, 0)
+		end
+		pathKinds[field] = shape
+	end
+	return layouts, pathKinds
+end
+
+const layouts, pathKinds = loadPolicy()
 
 --- Identifies a callable member through its local receiver binding, even if another scope uses the same name.
 local function memberOf(target: Syntax.CstExpr, func: Syntax.CstExprFunction): Member?
@@ -39,6 +65,7 @@ local function constructsInstance(member: Member): boolean
 	if member.name ~= "new" then
 		return false
 	end
+	-- Only returns of an instance using the same lexical owner establish a constructor.
 	for _, statement in member.func.body.statements do
 		if statement.tag ~= "return" then
 			continue
@@ -67,6 +94,7 @@ local function unwrap(expression: Syntax.CstExpr): Syntax.CstExpr
 		local callee = expression.func
 		if callee.tag == "indexname" and callee.index.text == "freeze" then
 			local receiver = callee.expression
+			-- Only the standard table.freeze wrapper preserves the original expression.
 			if receiver.tag == "global" and receiver.name.text == "table" then
 				return unwrap(expression.arguments[1])
 			end
@@ -104,6 +132,7 @@ local function inspect(statements: { Syntax.CstStat }): (string?, { Declaration 
 	local declarations: { Declaration } = {}
 	local exported: Syntax.CstExpr? = nil
 
+	-- Classify each top-level statement using its lexical binding and initializer.
 	for _, statement in statements do
 		local declaration: Declaration = { span = statement.location }
 		if statement.tag == "local" or statement.tag == "const" then
@@ -176,6 +205,7 @@ local function inspect(statements: { Syntax.CstStat }): (string?, { Declaration 
 		table.insert(declarations, declaration)
 	end
 
+	-- Infer the module kind from the value actually returned by the module.
 	local shape: string? = nil
 	if exported and exported.tag == "local" then
 		local binding = exported["local"]
@@ -209,11 +239,11 @@ local function inspect(statements: { Syntax.CstStat }): (string?, { Declaration 
 end
 
 --- Builds the workspace path lookup once for each rule configuration.
-local function create(settings: unknown): Rule.Rule
+local function create(settings: Json.Value): Rule.Rule
 	local declared: { [string]: string } = {}
 	if type(settings) == "table" then
-		for field, shape in policy.pathKinds do
-			local paths = (settings :: { [string]: unknown })[field]
+		for field, shape in pathKinds do
+			const paths = Json.record(settings)[field]
 			if type(paths) == "table" then
 				for _, path in paths do
 					if type(path) == "string" then
@@ -227,6 +257,7 @@ local function create(settings: unknown): Rule.Rule
 		end
 	end
 
+	-- Use the resolved declarations for every source checked by this configured rule.
 	return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 		local parsed, file = pcall(Parser.parse, context.source)
 		if not parsed then
@@ -251,6 +282,7 @@ local function create(settings: unknown): Rule.Rule
 
 		local topLevelMarkers: { Marker } = {}
 		local statementIndex = 1
+		-- Ignore markers that belong to nested statements rather than the module body.
 		for _, marker in markers do
 			while declarations[statementIndex] and declarations[statementIndex].span.endLine < marker.span.beginLine do
 				statementIndex += 1
@@ -261,6 +293,7 @@ local function create(settings: unknown): Rule.Rule
 			end
 		end
 
+		-- Accumulate violations against the inferred or configured section ordering.
 		local findings: { Diagnostic.Finding } = {}
 		local function report(span: Syntax.Span, message: string)
 			findings[#findings + 1] = {
