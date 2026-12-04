@@ -1,0 +1,16 @@
+{
+  "owner": "Kooraseru-Hub",
+  "dailyPairs": 16,
+  "repos": {
+    "Roblox-Scaffold": {
+      "branch": "source",
+      "workflow": "ci.yml",
+      "source": "source/Example.luau",
+      "harness": "tests/ci/fixtures/paired-example.luau",
+      "destination": {"universeId": "10781009819", "placeId": "73177783596113"},
+      "placeVersion": "3",
+      "pairs": 4,
+      "thresholds": {"example.seconds": 1.2}
+    }
+  }
+}
