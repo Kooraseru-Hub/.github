@@ -10,5 +10,15 @@
   "threshold": "#e3b341",
   "width": 960,
   "panelHeight": 310,
-  "gap": 20
+  "gap": 20,
+  "seriesPalette": {
+    "hueStart": 43,
+    "hueStep": 137.50776405003785,
+    "saturation": 74,
+    "lightness": [
+      66,
+      72,
+      61
+    ]
+  }
 }
