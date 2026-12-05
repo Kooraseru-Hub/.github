@@ -1,0 +1,14 @@
+{
+  "fontFamily": "-apple-system, BlinkMacSystemFont, Segoe UI, Noto Sans, Helvetica, Arial, sans-serif",
+  "fontSize": 13,
+  "background": "#0d1117",
+  "foreground": "#e6edf3",
+  "muted": "#9da7b3",
+  "border": "#30363d",
+  "base": "#58a6ff",
+  "candidate": "#d2a8ff",
+  "threshold": "#e3b341",
+  "width": 960,
+  "panelHeight": 310,
+  "gap": 20
+}
