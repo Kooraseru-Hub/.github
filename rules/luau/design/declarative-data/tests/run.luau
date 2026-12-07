@@ -33,3 +33,7 @@ end
 return componentTree
 ]] })
 assert(#assigned == 0, "runtime-mutated index must not be classified as static data")
+
+const nativeConfig = [[return { luau = { aliases = { Private = "./Private" } } } }]]
+assert(#Validator:Check({ path = "source/Package/.config.luau", source = nativeConfig }) == 0)
+assert(#Validator:Check({ path = "source/Package/settings.config.luau", source = nativeConfig }) == 1)
