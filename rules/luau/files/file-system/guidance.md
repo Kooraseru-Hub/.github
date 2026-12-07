@@ -58,6 +58,16 @@ Use a direct module until the concept earns a folder:
 Serialize.luau
 ```
 
+## Require Aliases
+
+Use native string requires with a literal path so analyzers and editors can resolve the import. Keep relative paths for nearby modules and use a named alias for repeated imports across a package boundary within the source tree.
+
+Define Roblox aliases in a package-scoped `.config` ModuleScript under `luau.aliases`. Use targets relative to that configuration so the entire model can be moved or renamed. Published packages should carry their own private alias definitions. Use `@game` only for dependencies that intentionally belong to the host DataModel.
+
+Prefer a single checked-in alias configuration that both filesystem tooling and model packaging can consume. If a tool needs a different format, derive it from the same definition. Verify editor completion, type inference and static analysis with the supported tools, and exercise runtime resolution from the built model in Studio and any applicable Open Cloud fixture. Include a relocated-installation test when a published package uses private aliases.
+
+[Roblox require-by-string aliases](https://devforum.roblox.com/t/5022154)
+
 ## Basic Module Template
 
 ```luau
