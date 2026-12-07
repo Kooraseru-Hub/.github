@@ -1,6 +1,7 @@
 import base64
 import copy
 import runpy
+from pathlib import Path
 import unittest
 
 
@@ -74,3 +75,13 @@ class WarningRulesetTests(unittest.TestCase):
         ])
         self.assertTrue(required["parameters"]["strict_required_status_checks_policy"])
         self.assertIn("Lekt", ci_manifest["conditions"]["repository_name"]["include"])
+
+    def test_workflow_reuses_organization_app_credentials(self):
+        workflow = Path(".github/workflows/repository-rulesets.yml").read_text()
+        self.assertIn("client-id: ${{ vars.APP_CLIENT_ID || vars.APP_ID }}", workflow)
+        self.assertIn("private-key: ${{ secrets.APP_PRIVATE_KEY }}", workflow)
+        self.assertNotIn("RULESET_APP_", workflow)
+        self.assertIn("environment: repository-ruleset-administration", workflow)
+        self.assertIn("permission-administration: write", workflow)
+        self.assertIn("permission-contents: read", workflow)
+        self.assertIn("repositories: ${{ matrix.repository }}", workflow)
