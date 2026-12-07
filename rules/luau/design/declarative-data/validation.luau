@@ -303,6 +303,11 @@ end
 return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
 	local path = context.path:gsub("\\", "/")
 
+	-- Luau and Roblox load native alias declarations from this exact filename.
+	if path:match("[^/]+$") == ".config.luau" then
+		return {}
+	end
+
 	-- Fixture and generated directories are not authored production modules.
 	for segment in path:gmatch("[^/]+") do
 		if segment == "tests" or segment == "examples" or segment == "vendor" or segment == "generated" or segment == "build" or segment == "node_modules" then

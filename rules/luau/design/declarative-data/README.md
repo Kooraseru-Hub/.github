@@ -66,6 +66,8 @@ Place ordinary static data in an external source file with an explicit schema wh
 
 When a value must be constructed in Luau because its representation cannot survive a data format, document that runtime constraint. Narrow, non-serializable engine descriptors are an exception, not permission to store every ordinary configuration table in code.
 
+Native require-by-string configuration belongs in `.config.luau` when the same declaration is also packaged as a Roblox `.config` ModuleScript. This file is a native input format for the engine and filesystem tools.
+
 ## Checker contract
 
 The checker should recognize function-bearing tables and observable mutation, including direct index assignments and relevant `table.insert`/`table.remove`/`table.clear` calls. It must not flag a table because of identifier capitalization or a fixed count of fields.
