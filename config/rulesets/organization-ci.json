@@ -11,7 +11,8 @@
         "Template",
         "Roblox-Scaffold",
         "Registry",
-        "Networker"
+        "Networker",
+        "Lekt"
       ],
       "exclude": [],
       "protected": false

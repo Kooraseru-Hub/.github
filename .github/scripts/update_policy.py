@@ -17,6 +17,7 @@ CONSUMERS = {
     "Roblox-Scaffold": ("source", ".github/workflows/ci.yml"),
     "Registry": ("source", ".github/workflows/ci.yml"),
     "Networker": ("source", ".github/workflows/ci.yml"),
+    "Lekt": ("source", ".github/workflows/ci.yml"),
 }
 
 

@@ -1,12 +1,17 @@
-name: Repository warning rulesets
+name: Repository CI rulesets
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Review or apply the repository warning rulesets
+        description: Review or apply the repository CI rulesets
         type: choice
         options: [plan, apply]
         default: plan
+      policy:
+        description: Policy to reconcile
+        type: choice
+        options: [organization-ci, code-warnings]
+        default: organization-ci
 permissions:
   contents: read
 concurrency:
@@ -26,8 +31,14 @@ jobs:
         with:
           persist-credentials: false
       - id: targets
+        env:
+          RULESET_POLICY: ${{ inputs.policy }}
         run: |
-          targets=$(jq -ce '.conditions.repository_name.include | select(length > 0)' config/rulesets/code-warnings.json)
+          case "$RULESET_POLICY" in
+            organization-ci|code-warnings) ;;
+            *) exit 1 ;;
+          esac
+          targets=$(jq -ce '.conditions.repository_name.include | select(length > 0)' "config/rulesets/$RULESET_POLICY.json")
           echo "repositories=$targets" >> "$GITHUB_OUTPUT"
   reconcile:
     name: Reconcile ${{ matrix.repository }}
@@ -52,9 +63,10 @@ jobs:
           repositories: ${{ matrix.repository }}
           permission-administration: write
           permission-contents: read
-      - name: Reconcile repository warning ruleset
+      - name: Reconcile repository CI ruleset
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           RULESET_REPOSITORY: ${{ matrix.repository }}
           RULESET_MODE: ${{ inputs.mode }}
+          RULESET_POLICY: ${{ inputs.policy }}
         run: python3 .github/scripts/reconcile_warning_rulesets.py
