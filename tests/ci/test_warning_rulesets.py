@@ -62,3 +62,15 @@ class WarningRulesetTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "additional protections"):
             reconcile(api, "Registry", manifest, True)
         self.assertEqual(api.writes, [])
+
+    def test_required_merge_check_enforces_success_without_a_bypass(self):
+        ci_manifest = script["read_manifest"]("organization-ci")
+        api = RulesetApi(enrolled=False)  # This fixture emits CI Required.
+        self.assertEqual(reconcile(api, "Registry", ci_manifest, True), ("active", 42))
+        self.assertEqual(api.current["bypass_actors"], [])
+        required = next(rule for rule in api.current["rules"] if rule["type"] == "required_status_checks")
+        self.assertEqual(required["parameters"]["required_status_checks"], [
+            {"context": "CI Required", "integration_id": 15368},
+        ])
+        self.assertTrue(required["parameters"]["strict_required_status_checks_policy"])
+        self.assertIn("Lekt", ci_manifest["conditions"]["repository_name"]["include"])

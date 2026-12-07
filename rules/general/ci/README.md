@@ -12,7 +12,7 @@ The central updater uses a GitHub App installation scoped to each enrolled repos
 
 ### Repository ruleset rollout
 
-On GitHub Free, dispatch **Repository warning rulesets** from this repository's `main` branch. Run `plan` to inspect enrollment and drift, then `apply` to reconcile all enrolled repositories. The workflow reuses conforming rulesets, adds missing repository-level rules, and reports repositories whose default branch still needs the `Code Warnings` check.
+On GitHub Free, dispatch **Repository CI rulesets** from this repository's `main` branch. Select `organization-ci` to enforce the merge gate or `code-warnings` to enforce warning clearance. Run `plan` to inspect enrollment and drift, then `apply` to reconcile enrolled repositories. The workflow checks the accepted workflow for the exact required status name before adding the corresponding ruleset.
 
 Configure the `repository-ruleset-administration` environment to allow deployments from `main`. Set `RULESET_APP_CLIENT_ID` and `RULESET_APP_PRIVATE_KEY` there for a dedicated GitHub App installed on the policy's target repositories, with Administration write and Contents read. The workflow scopes each installation token to one repository. This credential is separate from the App that opens policy update PRs.
 
@@ -37,6 +37,8 @@ Configure the `repository-ruleset-administration` environment to allow deploymen
 Use job-scoped permissions and `GITHUB_TOKEN` when sufficient. Shared organization credentials are exposed only to selected repositories and intended trusted jobs, preferably protected environments. Forks and ordinary PR builds receive no publishing secrets. Do not log or archive credentials. Missing required authorization blocks the requested publication with an actionable diagnostic; a disabled target is reported as a no-write outcome after validation. Rehearse configured publication on pull requests using staged artifacts and credential-free fixtures. Acquire live credentials only after the accepted revision and its lock pass verification.
 
 Maintain `.github/workflows/actions.lock` when changing action references and keep `dependencies/dependencies.lock` synchronized. Use the dependency loader, preflight, focused tests and the real Actions run. Verify generated documentation, release artifacts and branch output before publishing. Native platform tests cannot be replaced by a successful local emulation. Manage rulesets in GitHub Settings, preserving the `CI Required` check; normal CI has no administrative credential.
+
+Use [gh-actions-lock](https://github.com/github/gh-actions-lock/releases/tag/v0.5.1) from the repository root. Run `gh actions-lock --no-narrow` to update the lock, then `gh actions-lock --verify-local` and `gh actions-lock --verify --no-narrow` for the same dependency checks used by the organization workflow. Keep the resulting changes in the workflow pull request.
 
 Before moving a path, inspect producers, consumers, schema references, imports, editor aliases and tests. Report unverified live previews, storage writes, publication, and skipped targets as such. The editor and CI share rule contracts; keep local setup compatible with Node.js, Git and the declared toolchain.
 

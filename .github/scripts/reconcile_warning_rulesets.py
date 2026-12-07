@@ -1,4 +1,4 @@
-"""Reconcile the organization warning policy as repository-level rulesets."""
+"""Reconcile reviewed organization policy as repository-level rulesets."""
 
 import base64
 import copy
@@ -10,12 +10,15 @@ import subprocess
 
 
 OWNER = "Kooraseru-Hub"
-MANIFEST = Path("config/rulesets/code-warnings.json")
+MANIFESTS = {
+    name: Path("config/rulesets", name + ".json")
+    for name in ("code-warnings", "organization-ci")
+}
 FIELDS = ("name", "target", "enforcement", "bypass_actors", "conditions", "rules")
 
 
-def read_manifest():
-    return json.loads(MANIFEST.read_text())
+def read_manifest(name="code-warnings"):
+    return json.loads(MANIFESTS[name].read_text())
 
 
 def repository_policy(manifest):
@@ -24,9 +27,27 @@ def repository_policy(manifest):
     return desired
 
 
-def project(policy):
+def project(policy, desired):
     # GitHub may include repository IDs, timestamps and rule provenance in reads.
-    return {key: policy[key] for key in FIELDS}
+    normalized = {key: copy.deepcopy(policy[key]) for key in FIELDS}
+    templates = {rule["type"]: rule for rule in desired["rules"]}
+    for rule in normalized["rules"]:
+        if rule["type"] == "pull_request":
+            for key in ("dismissal_restriction", "required_reviewers",
+                        "require_extra_approval_for_unattributed_changes"):
+                if key not in templates.get(rule["type"], {}).get("parameters", {}):
+                    rule.get("parameters", {}).pop(key, None)
+    normalized["rules"].sort(key=lambda rule: rule["type"])
+    return normalized
+
+
+def protected_contexts(policy):
+    return {
+        check["context"]
+        for rule in policy["rules"]
+        if rule["type"] == "required_status_checks"
+        for check in rule["parameters"]["required_status_checks"]
+    }
 
 
 def run_api(method, path, payload=None):
@@ -58,28 +79,27 @@ def matching_ruleset(api, repo, name):
 
 def reconcile(api, name, manifest, apply=False):
     if name not in manifest["conditions"]["repository_name"]["include"]:
-        raise ValueError(f"{name}: repository is outside the warning policy")
+        raise ValueError(f"{name}: repository is outside the warning policy or CI policy enrollment")
     repo = f"repos/{OWNER}/{name}"
     desired = repository_policy(manifest)
     # Repository contents returned without a ref come from its default branch.
     # Check enrollment before installing a required context that must be emitted.
-    workflow = api("GET", f"{repo}/contents/.github/workflows/ci.yml")
+    workflow_name = "packages" if name == "CI-Packages" else "ci"
+    workflow = api("GET", f"{repo}/contents/.github/workflows/{workflow_name}.yml")
     source = base64.b64decode(workflow["content"]).decode()
-    if not re.search(r"^    name: Code Warnings[ \t]*$", source, re.MULTILINE):
+    contexts = protected_contexts(desired)
+    if any(not re.search(r"^    name: " + re.escape(context) + r"[ \t]*$", source, re.MULTILINE)
+           for context in contexts):
         return "awaiting CI enrollment", None
 
     existing = matching_ruleset(api, repo, desired["name"])
     if existing is not None:
-        if project(existing) == desired:
+        if project(existing, desired) == project(desired, desired):
             return "already active", existing["id"]
         if (
             existing["target"] != "branch"
-            or any(rule["type"] != "required_status_checks" for rule in existing["rules"])
-            or any(
-                check["context"] != "Code Warnings"
-                for rule in existing["rules"]
-                for check in rule["parameters"]["required_status_checks"]
-            )
+            or any(rule["type"] not in {rule["type"] for rule in desired["rules"]} for rule in existing["rules"])
+            or not protected_contexts(existing).issubset(contexts)
         ):
             raise ValueError(f"{repo}: a ruleset with the same name owns additional protections")
 
@@ -91,7 +111,7 @@ def reconcile(api, name, manifest, apply=False):
     else:
         saved = api("PUT", f"{repo}/rulesets/{existing['id']}", desired)
     verified = api("GET", f"{repo}/rulesets/{saved['id']}")
-    if project(verified) != desired:
+    if project(verified, desired) != project(desired, desired):
         raise ValueError(f"{repo}: saved ruleset differs from the reviewed policy")
     return "active", verified["id"]
 
@@ -106,7 +126,7 @@ def main():
     mode = os.environ["RULESET_MODE"]
     if mode not in {"plan", "apply"}:
         raise ValueError("Unknown ruleset reconciliation mode")
-    outcome, identifier = reconcile(run_api, name, read_manifest(), apply=mode == "apply")
+    outcome, identifier = reconcile(run_api, name, read_manifest(os.environ["RULESET_POLICY"]), apply=mode == "apply")
     message = f"{name}: {outcome}"
     if identifier is not None:
         message += f" · https://github.com/{OWNER}/{name}/settings/rules/{identifier}"
