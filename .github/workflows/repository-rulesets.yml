@@ -57,8 +57,8 @@ jobs:
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
         id: app
         with:
-          client-id: ${{ vars.RULESET_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RULESET_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.APP_CLIENT_ID || vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
           owner: Kooraseru-Hub
           repositories: ${{ matrix.repository }}
           permission-administration: write
