@@ -58,7 +58,7 @@ jobs:
           printf '%s  %s\n' '94009f287cfcc046ff371824824c203a8a44c981ca2dac344052744897c29c3a' "$lock" | sha256sum --check
           chmod +x "$lock"
           echo "ACTION_LOCK_EXE=$lock" >> "$GITHUB_ENV"
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
         id: app
         if: steps.admission.outputs.enabled == 'true'
         with:
