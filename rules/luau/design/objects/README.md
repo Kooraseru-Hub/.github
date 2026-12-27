@@ -36,21 +36,22 @@ const Session = {}
 Session.__index = Session
 
 type SessionFields = {
-	Resource: Resource,
+	resource: Resource,
 }
 
 export type Session = setmetatable<SessionFields, typeof(Session)>
 
+--- Construct a session owning the supplied resource.
 function Session.new(resource: Resource): Session
 	const fields: SessionFields = {
-		Resource = resource,
+		resource = resource,
 	}
 
 	return setmetatable(fields, Session)
 end
 ```
 
-Use incremental `self` when setup is staged, conditional, cyclic, or callback/helper driven:
+When setup is staged, prepare the required fields in execution order before attaching the metatable. Keep the final field record checked against the instance's field type:
 
 ```luau
 type Resource = {
@@ -61,56 +62,41 @@ const Session = {}
 Session.__index = Session
 
 type SessionFields = {
-	Resource: Resource,
-	Hooks: { () -> () },
+	resource: Resource,
+	hooks: { () -> () },
 }
 
 export type Session = setmetatable<SessionFields, typeof(Session)>
 
+--- Prepare the hooks and acquire the resource before exposing the session.
 function Session.new(factory: () -> Resource): Session
-	const self = setmetatable({}, Session) :: Session
+	const hooks: { () -> () } = {}
+	const resource = factory()
+	const fields: SessionFields = {
+		resource = resource,
+		hooks = hooks,
+	}
 
-	self.Hooks = {}
-	self.Resource = factory()
-
-	return self
+	return setmetatable(fields, Session)
 end
 ```
 
-Use one constructor-boundary cast only when construction order genuinely needs it. Do not use call-site casts to compensate for constructor typing.
+Do not use a constructor-boundary type assertion. The [explicit type rule](../../syntax/types/README.md) prohibits all type assertions, including those used during instance construction.
 
-Prefer fields-first construction when possible. Use empty-table incremental construction when the instance is built out step by step.
+If a helper or callback needs the instance during setup, construct a valid instance first, then perform that setup. If incomplete initialization is genuinely part of the object's lifecycle, represent that state explicitly with checked types and narrow it before use. Do not pass a partially initialized table as a fully initialized instance.
 
-Do not inline a populated field table inside `setmetatable`. Use one of the established construction shapes.
+Prefer fields-first construction. Empty-table construction is acceptable only when the empty state is valid for the declared type or inference can establish the final shape without assertions.
 
-Fields-first:
-
-```luau
-const fields: SessionFields = {
-	Resource = resource,
-	Hooks = {},
-}
-
-const self = setmetatable(fields, Session)
-```
-
-Empty-table staged:
-
-```luau
-const self = setmetatable({}, Session) :: Session
-self.Hooks = {}
-self.Resource = factory()
-```
-
-The empty-table staged form is less type-safe. Keep the cast at the constructor boundary and do not spread it to callers.
+Do not inline a populated field table inside `setmetatable`. Use a separate field binding.
 
 ## Method Declarations
 
 Declare project-owned receiver methods with dot syntax and explicit `self`:
 
 ```luau
+--- Close the resource owned by this session.
 function Session.Close(self: Session): ()
-	self.Resource:Close()
+	self.resource:Close()
 end
 ```
 
