@@ -9,21 +9,23 @@ const Session = {}
 Session.__index = Session
 
 type SessionFields = {
-	Resource: Resource,
+	resource: Resource,
 }
 
 export type Session = setmetatable<SessionFields, typeof(Session)>
 
+--- Construct a session owning the supplied resource.
 function Session.new(resource: Resource): Session
 	const fields: SessionFields = {
-		Resource = resource,
+		resource = resource,
 	}
 
 	return setmetatable(fields, Session)
 end
 
+--- Close the resource owned by this session.
 function Session.Close(self: Session): ()
-	self.Resource:Close()
+	self.resource:Close()
 end
 
 return Session
